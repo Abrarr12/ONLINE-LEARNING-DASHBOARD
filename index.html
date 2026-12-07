@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marginalia — Learning Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FDFCF8;
+    --surface:#FFFFFF;
+    --line:#E7E2D4;
+    --line-soft:#F0ECE0;
+    --text:#332F27;
+    --text-soft:#7C7669;
+    --text-faint:#A8A192;
+    --gold:#A9822F;
+    --gold-tint:#F4EDDD;
+    --sage:#5F8567;
+    --sage-tint:#EAF1EA;
+    --wine:#A2555C;
+    --radius:12px;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    display:grid;
+    grid-template-columns:230px 1fr;
+    min-height:100vh;
+  }
+  ::selection{background:var(--gold-tint);color:var(--text);}
+  a{color:inherit;}
+  button{font-family:inherit;}
+  :focus-visible{outline:1.5px solid var(--gold);outline-offset:2px;}
+
+  h1,h2,h3,.display{font-family:'Fraunces',serif;font-weight:500;}
+
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+  }
+
+  /* ---------- SIDEBAR ---------- */
+  .sidebar{
+    border-right:1px solid var(--line);
+    padding:36px 24px;
+    display:flex;
+    flex-direction:column;
+    gap:44px;
+    position:sticky;
+    top:0;
+    height:100vh;
+  }
+  .brand{display:flex;align-items:center;gap:11px;}
+  .brand-mark{
+    width:32px;height:32px;border-radius:50%;
+    border:1.3px solid var(--gold);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Fraunces',serif;font-weight:500;font-style:italic;
+    color:var(--gold);font-size:15px;flex-shrink:0;
+  }
+  .brand-name{font-size:17.5px;font-weight:500;letter-spacing:.01em;}
+  .brand-sub{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-faint);letter-spacing:.09em;margin-top:2px;}
+
+  nav.side-nav{display:flex;flex-direction:column;gap:2px;}
+  .side-nav a{
+    display:flex;align-items:center;gap:11px;
+    padding:9px 10px;border-radius:8px;
+    text-decoration:none;color:var(--text-soft);
+    font-size:14px;font-weight:500;
+    border:1px solid transparent;
+  }
+  .side-nav a svg{width:16px;height:16px;flex-shrink:0;stroke:currentColor;}
+  .side-nav a:hover{color:var(--text);}
+  .side-nav a.active{color:var(--gold);border-color:var(--line);}
+
+  .streak-block{
+    margin-top:auto;
+    padding-top:18px;
+    border-top:1px solid var(--line);
+  }
+  .streak-block .num{font-family:'Fraunces',serif;font-size:22px;font-weight:500;color:var(--text);}
+  .streak-block .lbl{font-size:12px;color:var(--text-soft);margin-top:3px;line-height:1.45;}
+
+  /* ---------- MAIN ---------- */
+  main{padding:36px 44px 60px;max-width:1220px;}
+
+  .topbar{
+    display:flex;justify-content:space-between;align-items:flex-start;
+    margin-bottom:34px;gap:24px;flex-wrap:wrap;
+  }
+  .greeting h1{font-size:27px;margin:0 0 5px;font-weight:500;color:var(--text);}
+  .greeting .date{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text-soft);}
+
+  .topbar-right{display:flex;align-items:center;gap:26px;}
+
+  .search-box{
+    display:flex;align-items:center;gap:8px;
+    border:1px solid var(--line);border-radius:9px;padding:9px 13px;min-width:210px;
+    background:var(--surface);
+  }
+  .search-box svg{width:14px;height:14px;color:var(--text-faint);flex-shrink:0;}
+  .search-box input{
+    background:none;border:none;color:var(--text);font-size:13.5px;
+    width:100%;font-family:'Inter',sans-serif;
+  }
+  .search-box input::placeholder{color:var(--text-faint);}
+  .search-box input:focus{outline:none;}
+
+  /* progress ring */
+  .seal-wrap{display:flex;flex-direction:column;align-items:center;flex-shrink:0;}
+  .seal{position:relative;width:64px;height:64px;}
+  .seal svg{transform:rotate(-90deg);width:100%;height:100%;}
+  .seal circle{fill:none;stroke-width:4.5;}
+  .seal .track{stroke:var(--line);}
+  .seal .fill{stroke:var(--gold);stroke-linecap:round;transition:stroke-dashoffset .5s ease;}
+  .seal-pct{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-family:'Fraunces',serif;font-weight:500;font-size:14.5px;color:var(--text);
+  }
+  .seal-caption{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-soft);margin-top:7px;letter-spacing:.05em;}
+
+  /* ---------- GRID DASHBOARD ---------- */
+  .dashboard-grid{
+    display:grid;
+    grid-template-columns:repeat(12,1fr);
+    gap:22px;
+  }
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:24px 26px;
+  }
+  .panel-head{
+    display:flex;align-items:baseline;justify-content:space-between;
+    margin-bottom:18px;flex-wrap:wrap;gap:10px;
+  }
+  .panel-head h2{font-size:17px;margin:0;font-weight:500;}
+  .panel-head .count{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-faint);}
+
+  /* week ribbon */
+  .panel-week{grid-column:1/-1;padding:18px 26px;}
+  .week-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;}
+  .day-cell{
+    border:1px solid var(--line);border-radius:9px;padding:11px 8px;
+    text-align:center;cursor:pointer;background:transparent;
+    transition:border-color .15s, background .15s;
+  }
+  .day-cell:hover{border-color:var(--text-faint);}
+  .day-cell.today{border-color:var(--gold);background:var(--gold-tint);}
+  .day-cell.today .dname,.day-cell.today .dnum{color:var(--gold);}
+  .day-cell.active-filter{border-color:var(--wine);}
+  .day-cell .dname{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;color:var(--text-faint);letter-spacing:.06em;}
+  .day-cell .dnum{font-family:'Fraunces',serif;font-size:18px;font-weight:500;margin-top:3px;color:var(--text);}
+  .day-dot{width:4px;height:4px;border-radius:50%;background:var(--wine);margin:7px auto 0;}
+  .day-cell.today .day-dot{background:var(--gold);}
+  .day-dot.hidden{visibility:hidden;}
+
+  /* courses */
+  .panel-courses{grid-column:span 7;}
+  .tag-pills{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px;}
+  .pill{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.03em;
+    padding:5px 12px;border-radius:100px;border:1px solid var(--line);
+    background:transparent;cursor:pointer;color:var(--text-soft);
+  }
+  .pill.active{border-color:var(--gold);color:var(--gold);background:var(--gold-tint);}
+  .course-list{display:flex;flex-direction:column;gap:12px;}
+  .course-card{
+    display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;
+    padding:14px 16px;border-radius:10px;border:1px solid var(--line-soft);
+  }
+  .course-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;border:1.3px solid currentColor;background:var(--surface);}
+  .course-name{font-weight:500;font-size:14.5px;}
+  .course-meta{font-size:12px;color:var(--text-soft);margin-top:2px;}
+  .course-progress{display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:88px;}
+  .course-progress .pct{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-soft);}
+  .bar-track{width:88px;height:3px;border-radius:3px;background:var(--line-soft);overflow:hidden;}
+  .bar-fill{height:100%;border-radius:3px;}
+  .empty-note{font-size:13px;color:var(--text-soft);padding:14px 4px;}
+
+  /* announcements */
+  .panel-announcements{grid-column:span 5;}
+  .note-form{display:flex;flex-direction:column;gap:9px;margin-bottom:18px;}
+  .note-form textarea{
+    resize:none;border:1px solid var(--line);border-radius:9px;padding:10px 12px;
+    font-family:'Inter',sans-serif;font-size:13.5px;background:var(--surface);
+    color:var(--text);min-height:54px;
+  }
+  .note-form textarea:focus{outline:1.5px solid var(--gold);outline-offset:1px;}
+  .note-form button{
+    align-self:flex-end;
+    background:transparent;color:var(--gold);border:1px solid var(--gold);border-radius:8px;
+    padding:7px 15px;font-size:12.5px;font-weight:600;cursor:pointer;
+  }
+  .note-form button:hover{background:var(--gold-tint);}
+  .note-list{display:flex;flex-direction:column;gap:10px;max-height:330px;overflow:auto;padding-right:2px;}
+  .note-card{
+    border:1px solid var(--line-soft);border-radius:10px;padding:12px 14px;
+    position:relative;
+  }
+  .note-top{display:flex;justify-content:space-between;gap:8px;margin-bottom:5px;}
+  .note-author{font-weight:600;font-size:13px;}
+  .note-time{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text-faint);white-space:nowrap;}
+  .note-body{font-size:13px;line-height:1.55;color:var(--text);}
+  .note-course{
+    display:inline-block;margin-top:8px;font-family:'IBM Plex Mono',monospace;
+    font-size:10px;letter-spacing:.05em;color:var(--text-soft);
+  }
+  .note-remove{
+    position:absolute;top:9px;right:10px;background:none;border:none;color:var(--text-faint);
+    font-size:15px;cursor:pointer;line-height:1;padding:2px 5px;border-radius:5px;
+  }
+  .note-remove:hover{color:var(--wine);}
+
+  /* assignments */
+  .panel-assignments{grid-column:1/-1;}
+  .filter-tabs{display:flex;gap:6px;}
+  .filter-tabs button{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;padding:6px 13px;border-radius:100px;
+    border:1px solid var(--line);background:transparent;color:var(--text-soft);cursor:pointer;
+  }
+  .filter-tabs button.active{border-color:var(--wine);color:var(--wine);}
+  .assign-list{display:flex;flex-direction:column;}
+  .assign-row{
+    display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;
+    padding:14px 6px;border-bottom:1px solid var(--line-soft);
+  }
+  .assign-row:last-child{border-bottom:none;}
+  .check{
+    width:19px;height:19px;border-radius:5px;border:1.4px solid var(--text-faint);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;background:var(--surface);flex-shrink:0;
+  }
+  .check svg{width:11px;height:11px;opacity:0;transition:opacity .1s;stroke:var(--sage);}
+  .assign-row.done .check{border-color:var(--sage);}
+  .assign-row.done .check svg{opacity:1;}
+  .assign-row.done .a-title{color:var(--text-soft);text-decoration:line-through;text-decoration-color:var(--line);}
+  .a-title{font-size:14.5px;font-weight:500;}
+  .a-course{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text-soft);margin-top:2px;letter-spacing:.03em;display:flex;align-items:center;gap:6px;}
+  .a-due{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--text-soft);white-space:nowrap;}
+  .a-due.soon{color:var(--wine);font-weight:600;}
+  .a-swatch{width:6px;height:6px;border-radius:50%;flex-shrink:0;border:1.2px solid currentColor;background:var(--surface);}
+
+  .foot-note{margin-top:28px;text-align:center;font-size:11.5px;color:var(--text-faint);font-family:'IBM Plex Mono',monospace;}
+
+  @media (max-width:980px){
+    .panel-courses,.panel-announcements{grid-column:1/-1;}
+  }
+  @media (max-width:780px){
+    body{grid-template-columns:1fr;}
+    .sidebar{position:relative;height:auto;flex-direction:row;align-items:center;padding:16px 20px;gap:16px;}
+    .side-nav{display:none;}
+    .streak-block{margin-top:0;margin-left:auto;padding-top:0;border-top:none;}
+    .streak-block .lbl{display:none;}
+    main{padding:24px 18px 50px;}
+    .week-strip{grid-template-columns:repeat(4,1fr);}
+    .day-cell:nth-child(n+5){display:none;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;}
+  }
+
+  /* ---------- PRINT ---------- */
+  @media print{
+    body{grid-template-columns:1fr;background:#fff;}
+    .sidebar{display:none;}
+    main{padding:0;max-width:100%;}
+    .search-box,.note-form,.filter-tabs,.tag-pills,.note-remove,.check{display:none;}
+    .topbar{margin-bottom:22px;}
+    .dashboard-grid{gap:14px;}
+    .panel{border:1px solid #ccc;box-shadow:none;break-inside:avoid;padding:16px 18px;}
+    .day-cell.today{background:#fff;border-color:#999;}
+    .day-cell.today .dname,.day-cell.today .dnum{color:#000;}
+    .assign-row{grid-template-columns:1fr auto;}
+    a{text-decoration:none;}
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-mark">M</div>
+    <div>
+      <div class="brand-name">Marginalia</div>
+      <div class="brand-sub">STUDY DASHBOARD</div>
+    </div>
+  </div>
+
+  <nav class="side-nav">
+    <a href="#top" class="active">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      Overview
+    </a>
+    <a href="#courses">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H16v15H5.5A1.5 1.5 0 0 1 4 17.5v-12Z"/><path d="M16 4h2.5A1.5 1.5 0 0 1 20 5.5v12a1.5 1.5 0 0 1-1.5 1.5H16"/></svg>
+      Courses
+    </a>
+    <a href="#assignments">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M9 11l2 2 4-4"/><rect x="3" y="4" width="18" height="17" rx="2.5"/></svg>
+      Assignments
+    </a>
+    <a href="#announcements">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M4 10v4a1 1 0 0 0 1 1h2l4 4V5L7 9H5a1 1 0 0 0-1 1Z"/><path d="M15 8.5a4 4 0 0 1 0 7"/></svg>
+      Announcements
+    </a>
+  </nav>
+
+  <div class="streak-block">
+    <div class="num" id="streakNum">6</div>
+    <div class="lbl">day streak — keep the margin notes coming</div>
+  </div>
+</aside>
+
+<main id="top">
+  <div class="topbar">
+    <div class="greeting">
+      <h1 id="greetHeading">Good day, Asha</h1>
+      <div class="date" id="todayLabel">—</div>
+    </div>
+    <div class="topbar-right">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="courseSearch" type="text" placeholder="Search your courses…">
+      </div>
+      <div class="seal-wrap">
+        <div class="seal">
+          <svg viewBox="0 0 64 64">
+            <circle class="track" cx="32" cy="32" r="27"></circle>
+            <circle class="fill" id="sealFill" cx="32" cy="32" r="27" stroke-dasharray="169.6" stroke-dashoffset="169.6"></circle>
+          </svg>
+          <div class="seal-pct" id="sealPct">0%</div>
+        </div>
+        <div class="seal-caption" id="sealCaption">0 / 0 done</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dashboard-grid">
+
+    <!-- WEEK RIBBON -->
+    <section class="panel panel-week">
+      <div class="week-strip" id="weekStrip"></div>
+    </section>
+
+    <!-- COURSES -->
+    <section class="panel panel-courses" id="courses">
+      <div class="panel-head">
+        <h2>Your courses</h2>
+        <span class="count" id="courseCount"></span>
+      </div>
+      <div class="tag-pills" id="tagPills"></div>
+      <div class="course-list" id="courseList"></div>
+    </section>
+
+    <!-- ANNOUNCEMENTS -->
+    <section class="panel panel-announcements" id="announcements">
+      <div class="panel-head">
+        <h2>Announcements</h2>
+        <span class="count" id="noteCount"></span>
+      </div>
+      <form class="note-form" id="noteForm">
+        <textarea id="noteInput" placeholder="Post a note to the board…" maxlength="220" required></textarea>
+        <button type="submit">Pin note</button>
+      </form>
+      <div class="note-list" id="noteList"></div>
+    </section>
+
+    <!-- ASSIGNMENTS -->
+    <section class="panel panel-assignments" id="assignments">
+      <div class="panel-head">
+        <h2>Assignments</h2>
+        <div class="filter-tabs" id="assignTabs">
+          <button data-filter="all" class="active">All</button>
+          <button data-filter="pending">Pending</button>
+          <button data-filter="done">Done</button>
+        </div>
+      </div>
+      <div class="assign-list" id="assignList"></div>
+    </section>
+
+  </div>
+
+  <div class="foot-note">Marginalia — notes in the margin of every course you're taking.</div>
+</main>
+
+<script>
+(function(){
+
+  /* ---------------- DATA ---------------- */
+
+  const COURSES = [
+    { id:'cs301', name:'Data Structures & Algorithms', code:'CS 301', instructor:'Prof. Rina Kapoor', tag:'CS',   color:'#5B7A9C', progress:72 },
+    { id:'lit214', name:'Modern Poetry',                code:'LIT 214',instructor:'Prof. D. Whitfield', tag:'Lit',  color:'#A2555C', progress:45 },
+    { id:'bio110', name:'Cell Biology',                 code:'BIO 110',instructor:'Prof. A. Meyers',   tag:'Bio',  color:'#5F8567', progress:88 },
+    { id:'eco202', name:'Macroeconomics',                code:'ECO 202',instructor:'Prof. S. Alvarez',  tag:'Econ', color:'#A9822F', progress:30 },
+    { id:'art101', name:'Studio Drawing I',              code:'ART 101',instructor:'Prof. L. Chen',     tag:'Art',  color:'#7C6799', progress:60 },
+  ];
+
+  // day: 1=Mon ... 7=Sun
+  const ASSIGNMENTS = [
+    { id:'a1', course:'cs301', title:'Problem Set 6: Graph Traversal', day:1, done:false },
+    { id:'a2', course:'lit214',title:'Close reading: Sylvia Plath',    day:2, done:false },
+    { id:'a3', course:'cs301', title:'Reading: Chapter 12, Trees',     day:3, done:true  },
+    { id:'a4', course:'art101',title:'Still-life sketch set (x3)',     day:3, done:true  },
+    { id:'a5', course:'bio110',title:'Lab report: Mitosis stages',     day:4, done:false },
+    { id:'a6', course:'eco202',title:'Problem Set 3: Elasticity',      day:5, done:false },
+    { id:'a7', course:'bio110',title:'Reading: Chapter 8',             day:1, done:true  },
+    { id:'a8', course:'cs301', title:'Quiz 4 preparation',             day:7, done:false },
+  ];
+
+  const SEED_NOTES = [
+    { id:'n1', author:'Prof. Kapoor', course:'CS 301', body:'Office hours moved to Thursdays, 2–4pm, for the rest of this week.', time:'Yesterday' },
+    { id:'n2', author:'Prof. Meyers', course:'BIO 110', body:'Lab report rubric has been updated — please check the shared doc before submitting.', time:'2 days ago' },
+    { id:'n3', author:'Registrar',    course:'',        body:'Add/drop deadline is this Friday at 5:00pm. No extensions.', time:'3 days ago' },
+  ];
+
+  const DAY_NAMES = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+
+  /* ---------------- STATE ---------------- */
+
+  const assignState = loadJSON('marginalia_assignments', null) ||
+    Object.fromEntries(ASSIGNMENTS.map(a => [a.id, a.done]));
+
+  let notes = loadJSON('marginalia_notes', null) || SEED_NOTES.slice();
+
+  let activeTag = 'all';
+  let searchTerm = '';
+  let assignFilter = 'all';
+  let dayFilter = null;
+
+  function loadJSON(key, fallback){
+    try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+    catch(e){ return fallback; }
+  }
+  function saveJSON(key, val){
+    try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){}
+  }
+  function courseById(id){ return COURSES.find(c => c.id === id); }
+
+  /* ---------------- HEADER / DATE ---------------- */
+
+  const now = new Date();
+  const hour = now.getHours();
+  document.getElementById('greetHeading').textContent =
+    (hour < 12 ? 'Good morning, Asha' : hour < 18 ? 'Good afternoon, Asha' : 'Good evening, Asha');
+  document.getElementById('todayLabel').textContent =
+    now.toLocaleDateString(undefined, { weekday:'long', month:'long', day:'numeric' });
+
+  const todayISO = now.getDay() === 0 ? 7 : now.getDay();
+
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - (todayISO - 1));
+
+  /* ---------------- WEEK RIBBON ---------------- */
+
+  function renderWeek(){
+    const strip = document.getElementById('weekStrip');
+    strip.innerHTML = '';
+    for(let i=0;i<7;i++){
+      const d = new Date(monday);
+      d.setDate(monday.getDate()+i);
+      const iso = i+1;
+      const hasDue = ASSIGNMENTS.some(a => a.day === iso && !assignState[a.id]);
+      const cell = document.createElement('div');
+      cell.className = 'day-cell' + (iso===todayISO ? ' today':'') + (dayFilter===iso ? ' active-filter':'');
+      cell.innerHTML = `
+        <div class="dname">${DAY_NAMES[i]}</div>
+        <div class="dnum">${d.getDate()}</div>
+        <div class="day-dot ${hasDue?'':'hidden'}"></div>
+      `;
+      cell.addEventListener('click', () => {
+        dayFilter = (dayFilter === iso) ? null : iso;
+        renderWeek();
+        renderAssignments();
+      });
+      strip.appendChild(cell);
+    }
+  }
+
+  /* ---------------- COURSES ---------------- */
+
+  function renderTagPills(){
+    const tags = ['all', ...new Set(COURSES.map(c => c.tag))];
+    const wrap = document.getElementById('tagPills');
+    wrap.innerHTML = '';
+    tags.forEach(t => {
+      const btn = document.createElement('button');
+      btn.className = 'pill' + (activeTag===t ? ' active':'');
+      btn.textContent = t === 'all' ? 'All subjects' : t;
+      btn.addEventListener('click', () => { activeTag = t; renderTagPills(); renderCourses(); });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function renderCourses(){
+    const list = document.getElementById('courseList');
+    const term = searchTerm.trim().toLowerCase();
+    const filtered = COURSES.filter(c => {
+      const matchesTag = activeTag === 'all' || c.tag === activeTag;
+      const matchesTerm = !term ||
+        c.name.toLowerCase().includes(term) ||
+        c.code.toLowerCase().includes(term) ||
+        c.instructor.toLowerCase().includes(term);
+      return matchesTag && matchesTerm;
+    });
+
+    document.getElementById('courseCount').textContent = `${filtered.length} of ${COURSES.length}`;
+
+    if(filtered.length === 0){
+      list.innerHTML = `<div class="empty-note">No courses match “${searchTerm}”. Try a different search or subject.</div>`;
+      return;
+    }
+
+    list.innerHTML = filtered.map(c => `
+      <div class="course-card">
+        <div class="course-dot" style="color:${c.color}"></div>
+        <div>
+          <div class="course-name">${c.name}</div>
+          <div class="course-meta">${c.code} · ${c.instructor}</div>
+        </div>
+        <div class="course-progress">
+          <span class="pct">${c.progress}% complete</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${c.progress}%; background:${c.color}"></div></div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  /* ---------------- ASSIGNMENTS ---------------- */
+
+  function renderAssignments(){
+    const listEl = document.getElementById('assignList');
+    let items = ASSIGNMENTS.slice().sort((a,b)=>a.day-b.day);
+
+    if(dayFilter) items = items.filter(a => a.day === dayFilter);
+    if(assignFilter === 'pending') items = items.filter(a => !assignState[a.id]);
+    if(assignFilter === 'done') items = items.filter(a => assignState[a.id]);
+
+    if(items.length === 0){
+      listEl.innerHTML = `<div class="empty-note">Nothing here — clear the filters above to see the rest of your work.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = items.map(a => {
+      const c = courseById(a.course);
+      const done = !!assignState[a.id];
+      const isSoon = !done && (a.day === todayISO || a.day === (todayISO % 7) + 1);
+      return `
+        <div class="assign-row ${done?'done':''}" data-id="${a.id}">
+          <button class="check" aria-label="Toggle complete">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+          </button>
+          <div>
+            <div class="a-title">${a.title}</div>
+            <div class="a-course"><span class="a-swatch" style="color:${c.color}"></span>${c.code} · ${c.name}</div>
+          </div>
+          <div class="a-due ${isSoon?'soon':''}">Due ${DAY_NAMES[a.day-1]}</div>
+        </div>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('.assign-row').forEach(row => {
+      row.querySelector('.check').addEventListener('click', () => {
+        const id = row.dataset.id;
+        assignState[id] = !assignState[id];
+        saveJSON('marginalia_assignments', assignState);
+        renderAssignments();
+        renderSeal();
+        renderWeek();
+      });
+    });
+  }
+
+  document.getElementById('assignTabs').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-filter]');
+    if(!btn) return;
+    assignFilter = btn.dataset.filter;
+    document.querySelectorAll('#assignTabs button').forEach(b => b.classList.toggle('active', b===btn));
+    renderAssignments();
+  });
+
+  /* ---------------- PROGRESS RING ---------------- */
+
+  const CIRC = 2 * Math.PI * 27;
+
+  function renderSeal(){
+    const total = ASSIGNMENTS.length;
+    const done = ASSIGNMENTS.filter(a => assignState[a.id]).length;
+    const pct = total ? Math.round((done/total)*100) : 0;
+    const fill = document.getElementById('sealFill');
+    fill.setAttribute('stroke-dasharray', CIRC.toFixed(1));
+    fill.setAttribute('stroke-dashoffset', (CIRC - (CIRC*pct/100)).toFixed(1));
+    document.getElementById('sealPct').textContent = pct + '%';
+    document.getElementById('sealCaption').textContent = `${done} / ${total} done`;
+  }
+
+  /* ---------------- ANNOUNCEMENTS ---------------- */
+
+  function renderNotes(){
+    const listEl = document.getElementById('noteList');
+    document.getElementById('noteCount').textContent = notes.length + ' pinned';
+    if(notes.length === 0){
+      listEl.innerHTML = `<div class="empty-note">The board is empty. Pin a note above to get started.</div>`;
+      return;
+    }
+    listEl.innerHTML = notes.map(n => `
+      <div class="note-card" data-id="${n.id}">
+        <button class="note-remove" aria-label="Remove note">×</button>
+        <div class="note-top">
+          <span class="note-author">${n.author}</span>
+          <span class="note-time">${n.time}</span>
+        </div>
+        <div class="note-body">${n.body}</div>
+        ${n.course ? `<span class="note-course">${n.course}</span>` : ''}
+      </div>
+    `).join('');
+
+    listEl.querySelectorAll('.note-remove').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const card = btn.closest('.note-card');
+        const id = card.dataset.id;
+        notes = notes.filter(n => n.id !== id);
+        saveJSON('marginalia_notes', notes);
+        renderNotes();
+      });
+    });
+  }
+
+  document.getElementById('noteForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const input = document.getElementById('noteInput');
+    const text = input.value.trim();
+    if(!text) return;
+    notes.unshift({
+      id: 'n' + Date.now(),
+      author: 'You',
+      course: '',
+      body: text,
+      time: 'Just now'
+    });
+    saveJSON('marginalia_notes', notes);
+    input.value = '';
+    renderNotes();
+  });
+
+  /* ---------------- SEARCH ---------------- */
+
+  document.getElementById('courseSearch').addEventListener('input', e => {
+    searchTerm = e.target.value;
+    renderCourses();
+  });
+
+  /* ---------------- INIT ---------------- */
+
+  renderWeek();
+  renderTagPills();
+  renderCourses();
+  renderAssignments();
+  renderSeal();
+  renderNotes();
+
+})();
+</script>
+</body>
+</html>
